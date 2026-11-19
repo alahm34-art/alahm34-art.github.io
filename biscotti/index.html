@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biscotti Live Simulation</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{--navy:#16324F;--cyan:#1A9BB0;--green:#2E9E6B;--blue:#2B5FA8;--orange:#C8641A;--red:#B83A2E;--ink:#1F2A37;--muted:#4B5563;--line:#D5DEE6;--tint:#EEF6F8;--bg:#F7F9FB}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+.bar{display:flex;height:6px}.bar i{flex:1}.bar i:nth-child(1){background:var(--green)}.bar i:nth-child(2){background:var(--cyan)}.bar i:nth-child(3){background:var(--blue)}
+header{padding:18px 28px 8px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
+header .eyebrow{font-size:12px;letter-spacing:2px;font-weight:700;color:var(--cyan)}
+header h1{margin:4px 0 0;font-size:26px;color:var(--navy)}
+header .note{margin-left:auto;font-size:12px;color:var(--muted);max-width:420px;text-align:right}
+main{display:grid;grid-template-columns:360px 1fr;gap:16px;padding:12px 28px 24px}
+@media(max-width:980px){main{grid-template-columns:1fr}header .note{text-align:left;margin-left:0}}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h2{margin:0 0 10px;font-size:15px;color:var(--navy)}
+.ctrl{margin:10px 0}
+.ctrl label{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+.ctrl label span{color:var(--cyan);font-family:'JetBrains Mono',monospace}
+.ctrl input[type=range]{width:100%;accent-color:var(--cyan)}
+.ctrl small{color:var(--muted);font-size:11.5px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{font:600 13px Inter,Arial,sans-serif;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;background:var(--navy);color:#fff}
+button.sec{background:var(--tint);color:var(--navy)}
+button.warn{background:var(--orange)}
+button:disabled{opacity:.45;cursor:default}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.stat b{display:block;font-size:24px;color:var(--navy)}
+.stat span{font-size:12px;color:var(--muted)}
+.right{display:flex;flex-direction:column;gap:16px;min-width:0}
+.charts{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+@media(max-width:1100px){.charts{grid-template-columns:1fr}}
+canvas{width:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:22px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:5px}
+#peers{width:100%;height:auto}
+.keys{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;color:var(--muted);margin-top:4px}
+.keys span b{display:inline-block;width:18px;height:18px;border-radius:50%;color:#fff;text-align:center;line-height:18px;font-size:10px;margin-right:4px}
+#log{font:12px/1.55 'JetBrains Mono',monospace;color:var(--ink);background:var(--tint);border-radius:8px;padding:10px 12px;min-height:92px}
+#log .x{color:var(--red);font-weight:600}#log .ok{color:var(--green);font-weight:600}
+.chain{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px}
+.blk{flex:0 0 158px;border:2px solid var(--line);border-radius:10px;padding:8px 10px;font-size:11.5px;background:#fff;position:relative;animation:pop .35s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.blk h4{margin:0 0 4px;font-size:13px;color:var(--navy)}
+.blk code{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blk .row{display:flex;justify-content:space-between}
+.blk.bad{border-color:var(--red);background:#FBEDEB}
+.blk.bad h4{color:var(--red)}
+.blk .flag{font-weight:700;color:var(--red);font-size:11px;margin-top:4px}
+.blk.genesis{background:var(--tint)}
+.chainhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.chainhead h2{margin:0}
+#chainStatus{font-size:13px;font-weight:700}
+footer{padding:0 28px 22px;font-size:12px;color:var(--muted)}
+.steps{display:flex;gap:6px;margin-bottom:8px}
+.st{flex:1;text-align:center;font:700 13px Inter,Arial;padding:6px 0;border-radius:6px;background:var(--tint);color:var(--navy)}
+.st.done{background:#CFE9EE}.st.on{background:var(--cyan);color:#fff}
+.steptext{font-size:13px;line-height:1.5;min-height:58px;margin:4px 0 10px}
+</style>
+</head>
+<body>
+<div class="bar"><i></i><i></i><i></i></div>
+<header>
+<div>
+<div class="eyebrow">BISCOTTI · LIVE SIMULATION</div>
+<h1>Private and secure federated learning on a blockchain</h1>
+</div>
+<div class="note">Educational simulation of Biscotti’s mechanisms on synthetic credit-default data. It shows how the design behaves; it does not reproduce the paper’s numbers.</div>
+</header>
+
+<main>
+<section style="display:flex;flex-direction:column;gap:16px">
+<div class="card">
+<h2>Attack and system settings</h2>
+<div class="ctrl"><label>Poisoning peers <span id="vPois">30%</span></label>
+<input type="range" id="pois" min="0" max="50" step="5" value="30">
+<small>Poisoners label every defaulter as “non-default” (label flipping).</small></div>
+<div class="ctrl"><label>Verifiers per committee <span id="vVer">5</span></label>
+<input type="range" id="ver" min="3" max="15" step="2" value="5">
+<small>Chosen each round by stake from the last block’s hash. A committee with an attacker majority is “captured”.</small></div>
+<div class="ctrl"><label>Speed <span id="vSpd">5</span></label>
+<input type="range" id="spd" min="1" max="10" step="1" value="5"></div>
+<div class="btns">
+<button id="run">Start</button>
+<button id="step" class="sec">One round</button>
+<button id="reset" class="sec">Reset</button>
+</div>
+</div>
+<div class="card">
+<h2>Peers in this round</h2>
+<svg id="peers" viewBox="0 0 320 300" role="img" aria-label="Twenty peers in a ring, with their roles in the current round"></svg>
+<div class="keys">
+<span><b style="background:var(--blue)">·</b>honest</span>
+<span><b style="background:var(--orange)">·</b>poisoner</span>
+<span><b style="background:var(--cyan)">V</b>verifier</span>
+<span><b style="background:var(--navy)">A</b>aggregator</span>
+<span><b style="background:#7A8BA0">N</b>noiser</span>
+<span><b style="background:#fff;color:var(--red);border:2px solid var(--red);line-height:14px">✕</b>rejected</span>
+</div>
+</div>
+<div class="card">
+<h2>One round, step by step (Fig. 1)</h2>
+<div class="steps"><span class="st">1</span><span class="st">2</span><span class="st">3</span><span class="st">4</span><span class="st">5</span><span class="st">6</span><span class="st">7</span><span class="st">8</span></div>
+<p id="stepText" class="steptext"></p>
+<button id="nextStep">Next step</button>
+</div>
+<div class="card">
+<h2>Round log</h2>
+<div id="log">Press Start. Each round: train locally → add noise → verify with Multi-Krum → aggregate → new block.</div>
+</div>
+</section>
+
+<section class="right">
+<div class="stats">
+<div class="stat"><b id="sRound">0</b><span>rounds = blocks</span></div>
+<div class="stat"><b id="sErr" style="color:var(--red)">–</b><span>Biscotti test error</span></div>
+<div class="stat"><b id="sStake" style="color:var(--green)">–</b><span>honest share of stake</span></div>
+<div class="stat"><b id="sRej">0</b><span>poisoned updates rejected</span></div>
+</div>
+<div class="charts">
+<div class="card">
+<h2>Test error per round</h2>
+<canvas id="cErr" height="260"></canvas>
+<div class="legend"><span><i style="border-color:#1F2A37"></i>Federated learning, no poison</span><span><i style="border-color:#1F2A37;border-top-style:dotted"></i>Federated learning, poisoned</span><span><i style="border-color:var(--red);border-top-style:dashed"></i>Biscotti, poisoned</span></div>
+</div>
+<div class="card">
+<h2>Defaulters the model misses</h2>
+<canvas id="cMiss" height="260"></canvas>
+<div class="legend"><span><i style="border-color:#1F2A37;border-top-style:dotted"></i>FL, poisoned</span><span><i style="border-color:var(--red);border-top-style:dashed"></i>Biscotti, poisoned</span><span><i style="border-color:var(--green)"></i>Honest stake %</span></div>
+</div>
+</div>
+<div class="card">
+<div class="chainhead">
+<h2>The ledger</h2>
+<span id="chainStatus" style="color:var(--green)">Chain valid</span>
+<span style="margin-left:auto"></span>
+<button id="tamper" class="warn" disabled>Tamper with an old block</button>
+<button id="repair" class="sec" disabled>Undo tampering</button>
+</div>
+<div class="chain" id="chain"></div>
+<small style="color:var(--muted)">Each block stores the previous block’s SHA-256 hash, the IDs of accepted updates, the committees and the new stake. Changing any old block breaks every link after it.</small>
+</div>
+</section>
+</main>
+<footer>Based on: Shayan, M., Fung, C., Yoon, C. J. M., &amp; Beschastnikh, I. (2021). Biscotti: A blockchain system for private and secure federated learning. IEEE TPDS, 32(7), 1513–1525. Simulation built for the Blockchain course, Al-Baha University.</footer>
+
+<script>
+// ---------- SHA-256 (synchronous, small) ----------
+function sha256(ascii){function r(v,a){return(v>>>a)|(v<<(32-a))}var mp=Math.pow,mw=mp(2,32),res='',w=[],abl=ascii.length*8,h=sha256.h=sha256.h||[],k=sha256.k=sha256.k||[],pl=k.length,ic={};for(var c=2;pl<64;c++){if(!ic[c]){for(var i=0;i<313;i+=c)ic[i]=c;h[pl]=(mp(c,.5)*mw)|0;k[pl++]=(mp(c,1/3)*mw)|0}}ascii=unescape(encodeURIComponent(ascii));abl=ascii.length*8;ascii+='\x80';while(ascii.length%64-56)ascii+='\x00';for(i=0;i<ascii.length;i++){var j=ascii.charCodeAt(i);w[i>>2]|=j<<((3-i)%4)*8}w[w.length]=((abl/mw)|0);w[w.length]=(abl);var hh=h.slice(0,8);for(j=0;j<w.length;){var ww=w.slice(j,j+=16),oh=hh;hh=hh.slice(0,8);for(i=0;i<64;i++){var w15=ww[i-15],w2=ww[i-2],a=hh[0],e=hh[4];var t1=hh[7]+(r(e,6)^r(e,11)^r(e,25))+((e&hh[5])^((~e)&hh[6]))+k[i]+(ww[i]=(i<16)?ww[i]:(ww[i-16]+(r(w15,7)^r(w15,18)^(w15>>>3))+ww[i-7]+(r(w2,17)^r(w2,19)^(w2>>>10)))|0);var t2=(r(a,2)^r(a,13)^r(a,22))+((a&hh[1])^(a&hh[2])^(hh[1]&hh[2]));hh=[(t1+t2)|0].concat(hh);hh[4]=(hh[4]+t1)|0}for(i=0;i<8;i++)hh[i]=(hh[i]+oh[i])|0}for(i=0;i<8;i++)for(j=3;j+1;j--){var b=(hh[i]>>(j*8))&255;res+=((b<16)?0:'')+b.toString(16)}return res}
+
+// ---------- seeded random ----------
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let R=mulberry32(7);
+function gauss(rng){let u=0,v=0;while(!u)u=rng();while(!v)v=rng();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+
+// ---------- data ----------
+const D=8,P=20,NPER=250,NTEST=2000,LR=0.6,BATCH=40,MAXR=100,NOISE=0.02;
+let wTrue,biasTrue,peersData,test;
+function makeData(){
+  R=mulberry32(7);
+  wTrue=Array.from({length:D},()=>gauss(R));biasTrue=-1.2;
+  const gen=n=>{const X=[],Y=[];for(let i=0;i<n;i++){const x=Array.from({length:D},()=>gauss(R));let s=biasTrue+0.5*gauss(R);for(let j=0;j<D;j++)s+=x[j]*wTrue[j];X.push(x);Y.push(s>0?1:0)}return{X,Y}};
+  peersData=Array.from({length:P},()=>gen(NPER));test=gen(NTEST);
+}
+const sig=z=>1/(1+Math.exp(-z));
+function grad(w,data,rng,flip){ // w has D+1 (last=bias)
+  const g=new Array(D+1).fill(0);
+  for(let b=0;b<BATCH;b++){const i=Math.floor(rng()*data.X.length);const x=data.X[i];let y=data.Y[i];if(flip&&y===1)y=0;
+    let z=w[D];for(let j=0;j<D;j++)z+=w[j]*x[j];const e=sig(z)-y;for(let j=0;j<D;j++)g[j]+=e*x[j];g[D]+=e}
+  return g.map(v=>-LR*v/BATCH); // update = -lr*grad
+}
+function evalModel(w){let err=0,pos=0,miss=0;for(let i=0;i<NTEST;i++){const x=test.X[i];let z=w[D];for(let j=0;j<D;j++)z+=w[j]*x[j];const p=z>0?1:0,y=test.Y[i];if(p!==y)err++;if(y===1){pos++;if(p===0)miss++}}return{err:err/NTEST,miss:miss/pos}}
+const add=(a,b)=>a.map((v,i)=>v+b[i]);
+const dist2=(a,b)=>a.reduce((s,v,i)=>s+(v-b[i])**2,0);
+
+// ---------- state ----------
+let st;
+function init(){
+  makeData();
+  const pf=+pois.value/100,nP=Math.round(P*pf);
+  const rng=mulberry32(99);const ids=[...Array(P).keys()].sort(()=>rng()-0.5);
+  const poisoners=new Set(ids.slice(0,nP));
+  pend=null;st={view:null,round:0,poisoners,stake:Array(P).fill(10),wClean:Array(D+1).fill(0),wFL:Array(D+1).fill(0),wB:Array(D+1).fill(0),
+      hist:{clean:[],fl:[],bis:[],missFL:[],missB:[],stake:[]},chain:[],rejectedPoison:0,captured:0,last:null,tampered:null,rng:mulberry32(2026)};
+  const g={index:0,prevHash:'0'.repeat(64),note:'genesis: initial stake + pre-committed noise',accepted:[],verifiers:[],stake:st.stake.slice()};
+  g.hash=hashBlock(g);st.chain.push(g);
+  pushHist();renderAll();setStep(0);
+  log('Ready. '+nP+' of '+P+' peers are poisoners. Press Start.');
+}
+function hashBlock(b){return sha256(JSON.stringify({i:b.index,p:b.prevHash,a:b.accepted,v:b.verifiers,s:b.stake,n:b.note||''}))}
+function pushHist(){const c=evalModel(st.wClean),f=evalModel(st.wFL),b=evalModel(st.wB);
+  st.hist.clean.push(c.err);st.hist.fl.push(f.err);st.hist.bis.push(b.err);st.hist.missFL.push(f.miss);st.hist.missB.push(b.miss);st.hist.stake.push(honestShare())}
+function honestShare(){let h=0,t=0;st.stake.forEach((s,i)=>{t+=s;if(!st.poisoners.has(i))h+=s});return h/t}
+function pickByStake(n,rng,exclude){const chosen=[];const pool=[...Array(P).keys()].filter(i=>!exclude.has(i));
+  for(let k=0;k<n&&pool.length;k++){const tot=pool.reduce((s,i)=>s+st.stake[i],0);let r=rng()*tot,j=0;for(;j<pool.length;j++){r-=st.stake[pool[j]];if(r<=0)break}j=Math.min(j,pool.length-1);chosen.push(pool[j]);pool.splice(j,1)}return chosen}
+
+function computeRound(){
+  const rng=st.rng;
+  const honestUpd=[],flUpd=[],upd=[];
+  for(let i=0;i<P;i++){const isP=st.poisoners.has(i);
+    honestUpd.push(grad(st.wClean,peersData[i],rng,false));flUpd.push(grad(st.wFL,peersData[i],rng,isP));upd.push(grad(st.wB,peersData[i],rng,isP))}
+  const prev=st.chain[st.chain.length-1];
+  const crng=mulberry32(parseInt(prev.hash.slice(0,8),16));
+  const V=+ver.value;
+  const verifiers=pickByStake(V,crng,new Set());
+  const aggregators=pickByStake(3,crng,new Set(verifiers));
+  const noisers=pickByStake(2,crng,new Set([...verifiers,...aggregators]));
+  const noisy=upd.map(u=>u.map(v=>v+NOISE*gauss(rng)));
+  const f=Math.max(1,Math.round(P*(+pois.value/100)));
+  const m=P-f,keep=Math.max(1,P-f-2);
+  const scores=noisy.map((u,i)=>{const d=noisy.map((v,j)=>j===i?Infinity:dist2(u,v)).sort((a,b)=>a-b);return d.slice(0,keep).reduce((s,v)=>s+v,0)});
+  const order=[...Array(P).keys()].sort((a,b)=>scores[a]-scores[b]);
+  const badVer=verifiers.filter(v=>st.poisoners.has(v)).length;
+  const captured=badVer>V/2;
+  const accepted=captured?[...Array(P).keys()]:order.slice(0,m).sort((a,b)=>a-b);
+  const acc=new Set(accepted);
+  const rejected=[...Array(P).keys()].filter(i=>!acc.has(i));
+  return {prev,honestUpd,flUpd,upd,verifiers,aggregators,noisers,accepted,rejected,captured,badVer,V,
+          rejP:rejected.filter(i=>st.poisoners.has(i)).length};
+}
+function commitRound(r){
+  const mean=arr=>arr.reduce(add).map(v=>v/arr.length);
+  st.round++;
+  st.wClean=add(st.wClean,mean(r.honestUpd));st.wFL=add(st.wFL,mean(r.flUpd));
+  st.wB=add(st.wB,mean(r.accepted.map(i=>r.upd[i])));
+  if(r.captured)st.captured++;st.rejectedPoison+=r.rejP;
+  r.accepted.forEach(i=>st.stake[i]+=1);[...r.verifiers,...r.aggregators,...r.noisers].forEach(i=>st.stake[i]+=0.5);
+  const blk={index:st.round,prevHash:r.prev.hash,accepted:r.accepted,verifiers:r.verifiers,stake:st.stake.map(s=>+s.toFixed(1))};
+  blk.hash=hashBlock(blk);st.chain.push(blk);
+  st.last={verifiers:r.verifiers,aggregators:r.aggregators,noisers:r.noisers,rejected:new Set(r.rejected),captured:r.captured};
+  st.view=null;
+  pushHist();
+  return blk;
+}
+function roundLog(r,blk){
+  const e=st.hist.bis[st.hist.bis.length-1];
+  return `Round ${st.round}: verifiers [${r.verifiers.join(', ')}] chosen by stake from block #${r.prev.index} hash ${r.prev.hash.slice(0,8)}…`+
+    (r.captured?`<br><span class="x">Committee captured: ${r.badVer}/${r.V} verifiers are poisoners → all updates accepted.</span>`:
+    `<br>Multi-Krum kept ${r.accepted.length}, rejected ${r.rejected.length} <span class="ok">(${r.rejP} poisoned)</span>.`)+
+    `<br>Block #${st.round} hash ${blk.hash.slice(0,12)}… · Biscotti test error ${(e*100).toFixed(1)}%`;
+}
+function oneRound(){
+  if(st.round>=MAXR){stop();return}
+  pend=null;setStep(0);
+  const r=computeRound();const blk=commitRound(r);log(roundLog(r,blk));renderAll();
+}
+// ---------- step-by-step mode (Fig. 1) ----------
+let pend=null,stepNo=0;
+const STEPS=[
+ ['Local training','Every peer trains the model on its own private data. The data never leaves the device.'],
+ ['Select noisers','Each peer finds its noisers with a VRF, chosen by stake from the last block.'],
+ ['Add noise','The noisers send pre-committed noise. The peer masks its update with it.'],
+ ['Multi-Krum','The verifiers compare the masked updates and score how far each one is from the others.'],
+ ['Majority signatures','Updates far from the majority are rejected. The rest are signed by a majority of verifiers.'],
+ ['Secret shares','Each accepted update is split into Shamir secret shares and sent to the aggregators.'],
+ ['Secure sum','The aggregators add the shares. They learn only the sum, never a single update.'],
+ ['New block','A new block with the new model, the signatures and the new stake joins the chain.']];
+function setStep(n){stepNo=n;document.querySelectorAll('.st').forEach((el,k)=>{el.classList.toggle('on',k+1===n);el.classList.toggle('done',k+1<n)});
+  $('stepText').innerHTML=n?`<b>Step ${n} · ${STEPS[n-1][0]}.</b> ${STEPS[n-1][1]}`:'Press “Next step” to walk through one round, as in Fig. 1 of the paper.'}
+function nextStep(){
+  stop();
+  if(st.round>=MAXR)return;
+  if(!pend){pend=computeRound();st.last=null}
+  const n=stepNo+1,r=pend;
+  if(n===1)st.view={train:true};
+  if(n===2)st.view={noisers:r.noisers};
+  if(n===3)st.view={noisers:r.noisers,masked:true};
+  if(n===4)st.view={verifiers:r.verifiers,masked:true};
+  if(n===5)st.view={verifiers:r.verifiers,rejected:new Set(r.rejected),captured:r.captured};
+  if(n===6)st.view={aggregators:r.aggregators,rejected:new Set(r.rejected),captured:r.captured};
+  if(n===7)st.view={aggregators:r.aggregators,rejected:new Set(r.rejected),captured:r.captured};
+  setStep(n);
+  if(n===5)log(r.captured?`<span class="x">Committee captured: ${r.badVer}/${r.V} verifiers are poisoners → all updates accepted.</span>`:`Multi-Krum rejected ${r.rejected.length} updates: <span class="ok">${r.rejP} of them poisoned</span>. Verifiers sign the other ${r.accepted.length}.`);
+  if(n===8){const blk=commitRound(r);log(roundLog(r,blk));pend=null;renderAll();setStep(8);stepNo=0;$('nextStep').textContent='Next step (new round)';return}
+  $('nextStep').textContent='Next step';
+  renderPeers();
+}
+// ---------- rendering ----------
+const $=id=>document.getElementById(id);
+function log(h){$('log').innerHTML=h}
+function renderPeers(){
+  const svg=$('peers');let s='';const cx=160,cy=150,R0=118;
+  for(let i=0;i<P;i++){
+    const a=-Math.PI/2+2*Math.PI*i/P,x=cx+R0*Math.cos(a),y=cy+R0*Math.sin(a);
+    const isP=st.poisoners.has(i);const rad=11+Math.min(5,(st.stake[i]-10)/20);
+    const vw=st.view||st.last;let role='',rc='';if(vw){if((vw.verifiers||[]).includes(i)){role='V';rc='#1A9BB0'}else if((vw.aggregators||[]).includes(i)){role='A';rc='#16324F'}else if((vw.noisers||[]).includes(i)){role='N';rc='#7A8BA0'}}
+    if(st.view&&st.view.train)s+=`<circle cx="${x}" cy="${y}" r="${rad+5}" fill="none" stroke="#2E9E6B" stroke-width="2" stroke-dasharray="3 3"/>`;
+    if(st.view&&st.view.masked)s+=`<circle cx="${x}" cy="${y}" r="${rad+3}" fill="#7A8BA0" opacity=".25"/>`;
+    s+=`<circle cx="${x}" cy="${y}" r="${rad}" fill="${isP?'#C8641A':'#2B5FA8'}" opacity=".92"/>`;
+    s+=`<text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="Inter,Arial">${i}</text>`;
+    if(role)s+=`<circle cx="${x+rad*0.8}" cy="${y-rad*0.8}" r="8" fill="${rc}" stroke="#fff" stroke-width="1.5"/><text x="${x+rad*0.8}" y="${y-rad*0.8+3.5}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#fff" font-family="Inter,Arial">${role}</text>`;
+    if(vw&&vw.rejected&&vw.rejected.has(i)&&!vw.captured)s+=`<circle cx="${x}" cy="${y}" r="${rad+4}" fill="none" stroke="#B83A2E" stroke-width="2.5"/><text x="${x-rad-6}" y="${y+rad+6}" font-size="12" font-weight="700" fill="#B83A2E">✕</text>`;
+  }
+  const sh=honestShare();
+  s+=`<text x="${cx}" y="${cy-8}" text-anchor="middle" font-size="12" fill="#4B5563" font-family="Inter,Arial">Block #${st.chain.length-1}</text>`;
+  s+=`<text x="${cx}" y="${cy+14}" text-anchor="middle" font-size="20" font-weight="700" fill="#16324F" font-family="Inter,Arial">${(sh*100).toFixed(0)}%</text>`;
+  s+=`<text x="${cx}" y="${cy+32}" text-anchor="middle" font-size="11" fill="#4B5563" font-family="Inter,Arial">honest stake</text>`;
+  if((st.view||st.last)&&(st.view||st.last).captured)s+=`<text x="${cx}" y="${cy+52}" text-anchor="middle" font-size="11" font-weight="700" fill="#B83A2E" font-family="Inter,Arial">committee captured</text>`;
+  svg.innerHTML=s;
+}
+function drawChart(id,series,yMax,pct){
+  const c=$(id),dpr=window.devicePixelRatio||1,W=c.clientWidth,H=c.height/ (c._dpr||1);
+  if(!c._dpr){c._h=c.height;}
+  c.width=W*dpr;c.height=c._h*dpr;c._dpr=dpr;const ctx=c.getContext('2d');ctx.scale(dpr,dpr);
+  const w=W,h=c._h,L=40,B=26,T=8,Rr=12;ctx.clearRect(0,0,w,h);
+  ctx.font='11px Inter,Arial';ctx.fillStyle='#4B5563';ctx.strokeStyle='#E5E7EB';ctx.lineWidth=1;
+  for(let k=0;k<=5;k++){const y=T+(h-T-B)*(1-k/5);ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-Rr,y);ctx.stroke();ctx.fillText((yMax*k/5*(pct?100:1)).toFixed(0)+(pct?'%':''),4,y+4)}
+  for(let k=0;k<=5;k++){const x=L+(w-L-Rr)*k/5;const s=String(MAXR*k/5);ctx.fillText(s,x-ctx.measureText(s).width*(k===5?1:0.5),h-8)}
+  series.forEach(sr=>{ctx.beginPath();ctx.strokeStyle=sr.color;ctx.lineWidth=2.2;ctx.setLineDash(sr.dash||[]);
+    sr.data.forEach((v,i)=>{const x=L+(w-L-Rr)*i/MAXR,y=T+(h-T-B)*(1-Math.min(v,yMax)/yMax);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()});
+  ctx.setLineDash([]);
+}
+function renderCharts(){
+  drawChart('cErr',[{data:st.hist.clean,color:'#1F2A37'},{data:st.hist.fl,color:'#1F2A37',dash:[2,4]},{data:st.hist.bis,color:'#B83A2E',dash:[8,5]}],0.5,true);
+  drawChart('cMiss',[{data:st.hist.missFL,color:'#1F2A37',dash:[2,4]},{data:st.hist.missB,color:'#B83A2E',dash:[8,5]},{data:st.hist.stake,color:'#2E9E6B'}],1,true);
+}
+function renderChain(){
+  const box=$('chain');const valid=verifyChain();
+  box.innerHTML=st.chain.slice(-12).map(b=>{const bad=valid.bad.has(b.index);
+    return `<div class="blk ${b.index===0?'genesis':''} ${bad?'bad':''}"><h4>Block #${b.index}</h4>
+    <code>prev ${b.prevHash.slice(0,14)}…</code><code>hash ${b.hash.slice(0,14)}…</code>
+    <div class="row"><span>accepted</span><b>${b.accepted.length}</b></div>
+    <div class="row"><span>verifiers</span><b>${b.verifiers.length}</b></div>
+    ${bad?'<div class="flag">✕ link broken</div>':''}</div>`}).join('');
+  box.scrollLeft=box.scrollWidth;
+  const s=$('chainStatus');s.textContent=valid.ok?'Chain valid ✓':'Chain broken ✕ — tampering detected at block #'+valid.first;s.style.color=valid.ok?'var(--green)':'var(--red)';
+  $('tamper').disabled=st.chain.length<4||!!st.tampered;$('repair').disabled=!st.tampered;
+}
+function verifyChain(){const bad=new Set();let first=null;
+  for(let i=0;i<st.chain.length;i++){const b=st.chain[i];const okSelf=hashBlock(b)===b.hash;const okLink=i===0||b.prevHash===st.chain[i-1].hash;
+    if(!okSelf||!okLink){bad.add(b.index);if(first===null)first=b.index}
+    if(first!==null&&i>first)bad.add(b.index)}
+  return{ok:bad.size===0,bad,first}}
+function renderStats(){
+  $('sRound').textContent=st.round;$('sErr').textContent=(st.hist.bis.at(-1)*100).toFixed(1)+'%';
+  $('sStake').textContent=(honestShare()*100).toFixed(0)+'%';$('sRej').textContent=st.rejectedPoison;
+}
+function renderAll(){renderPeers();renderCharts();renderChain();renderStats()}
+
+// ---------- controls ----------
+let timer=null;
+function start(){if(timer)return;$('run').textContent='Pause';const tick=()=>{oneRound();if(st.round<MAXR)timer=setTimeout(tick,1100-100*+spd.value);else stop()};tick()}
+function stop(){clearTimeout(timer);timer=null;$('run').textContent=st.round>=MAXR?'Finished':'Start'}
+$('run').onclick=()=>timer?stop():start();
+$('step').onclick=()=>{stop();oneRound()};
+$('nextStep').onclick=nextStep;
+$('reset').onclick=()=>{stop();init();$('run').textContent='Start'};
+pois.oninput=()=>{$('vPois').textContent=pois.value+'%';stop();init();$('run').textContent='Start'};
+ver.oninput=()=>{$('vVer').textContent=ver.value};
+spd.oninput=()=>{$('vSpd').textContent=spd.value};
+$('tamper').onclick=()=>{stop();const k=Math.max(1,st.chain.length-6);const b=st.chain[k];st.tampered={k,acc:b.accepted.slice()};
+  b.accepted=b.accepted.concat([...st.poisoners].filter(i=>!b.accepted.includes(i)));
+  log(`<span class="x">Attacker edited block #${k}: added poisoned updates to its accepted list.</span><br>Its recomputed hash no longer matches the hash that block #${k+1} stores, so every later block is broken. Any peer detects this.`);renderChain()};
+$('repair').onclick=()=>{const b=st.chain[st.tampered.k];b.accepted=st.tampered.acc;st.tampered=null;log('Tampering undone. The recomputed hashes match again.');renderChain()};
+window.addEventListener('resize',()=>renderCharts());
+init();
+</script>
+</body>
+</html>
