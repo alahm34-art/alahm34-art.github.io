@@ -222,6 +222,16 @@ section.vclip{padding:36px 100px 44px}
 #help div{background:#fff;border-radius:18px;padding:28px 40px;font:400 20px/1.9 'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#1F2937}
 #help b{color:#2E408D}
 body.nocursor{cursor:none}
+body.scroll{overflow-y:auto;background:#E9EDF5}
+body.scroll #stage{position:static;transform:none!important;width:auto;height:auto;left:auto;top:auto}
+body.scroll .sw{position:relative;width:100%;overflow:hidden;margin:0 0 10px;box-shadow:0 2px 10px rgba(0,0,0,.12);background:#fff}
+body.scroll .sw>section{display:flex!important;position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;animation:none}
+body.scroll .sw>section .rise{animation:none!important}
+body.scroll .fragment{opacity:1!important}
+body.scroll #bar,body.scroll #hud,body.scroll #badge{display:none!important}
+body.scroll #mhead{display:block}
+#mhead{display:none;position:sticky;top:0;z-index:5;background:#1E2A5E;color:#fff;font:600 14px 'IBM Plex Sans Arabic',Tahoma,sans-serif;padding:10px 14px;direction:rtl;text-align:right}
+#mhead b{color:#94C83D}
 video{cursor:pointer}
 #badge{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:700 64px sans-serif;color:#fff;background:rgba(30,42,94,.75);width:140px;height:140px;border-radius:50%;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;pointer-events:none}
 #badge.show{opacity:1}
@@ -564,7 +574,7 @@ video{cursor:pointer}
 </section>
 
 </div>
-<div id="hud"></div><div id="badge"></div>
+<div id="mhead"><b>ورشة ResearchRabbit</b> · مرّر للأسفل لتصفح الشرائح، والمقاطع تعمل تلقائياً</div><div id="hud"></div><div id="badge"></div>
 <div id="bar" dir="ltr">
 <button id="bPrev" title="السابق"><i>◀</i><span>السابق</span></button>
 <button id="bPlay" title="إيقاف/تشغيل">❚❚</button>
@@ -589,7 +599,7 @@ const TITLES=["ResearchRabbit", "كم نتيجة تعطيك Google Scholarلو �
 function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(-50%,-50%) scale(${k})`}
 addEventListener('resize',fit);fit();
 function frags(s){return [...s.querySelectorAll('.fragment')]}
-function show(n,fromBack){
+function show(n,fromBack){if(window.SCROLLMODE)return;
   n=Math.max(0,Math.min(S.length-1,n));
   S.forEach(s=>s.querySelectorAll('video').forEach(v=>{v.pause()}));
   S[i].classList.remove('on');i=n;const s=S[i];
@@ -631,7 +641,7 @@ function wake(){document.body.classList.remove('nocursor');bar.classList.add('sh
 addEventListener('mousemove',e=>{document.body.classList.remove('nocursor');clearTimeout(mt);mt=setTimeout(()=>document.body.classList.add('nocursor'),1500);if(e.clientY>innerHeight-110||overBar)bar.classList.add('show');else bar.classList.remove('show')});
 document.addEventListener('mouseleave',()=>bar.classList.remove('show'));
 let tx=0,ty=0,tt;addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
-addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+addEventListener('touchend',e=>{if(window.SCROLLMODE)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){dx<0?next():prev();return}
   bar.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>{if(!overBar)bar.classList.remove('show')},3000)},{passive:true});
 bar.addEventListener('mouseenter',()=>{overBar=true;bar.classList.add('show')});bar.addEventListener('mouseleave',()=>{overBar=false});
@@ -675,5 +685,21 @@ function notes(){
 }
 setInterval(()=>{if(pv&&!pv.closed&&t0){const s=Math.floor((Date.now()-t0)/1000);pv.document.getElementById('clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}},1000);
 const h=parseInt(location.hash.slice(1));S[0].classList.add('on');show(isNaN(h)?0:h-1);
+(function(){
+  const q=new URLSearchParams(location.search).get('mode');
+  const phone=matchMedia('(pointer:coarse)').matches||innerWidth<900;
+  if(q==='present'||(!phone&&q!=='scroll'))return;
+  document.body.classList.add('scroll');
+  document.body.prepend(document.getElementById('mhead'));
+  removeEventListener('resize',fit);
+  const wraps=S.map(sec=>{const w=document.createElement('div');w.className='sw';sec.parentNode.insertBefore(w,sec);w.appendChild(sec);return w});
+  function lay(){const W=stage.clientWidth||innerWidth,k=W/1920;wraps.forEach(w=>{w.style.height=(1080*k)+'px';w.firstChild.style.transform='scale('+k+')'})}
+  lay();addEventListener('resize',lay);
+  S.forEach(sec=>sec.querySelectorAll('video').forEach(v=>{v.pause();v.addEventListener('click',e=>{e.stopPropagation();v.paused?v.play():v.pause()})}));
+  const io=new IntersectionObserver(es=>es.forEach(en=>{const v=en.target;if(en.isIntersecting){document.querySelectorAll('video').forEach(o=>{if(o!==v)o.pause()});try{v.currentTime=0}catch(e){}v.play().catch(()=>{})}else v.pause()}),{threshold:.9});
+  document.querySelectorAll('video').forEach(v=>io.observe(v));
+  window.SCROLLMODE=true;
+})();
+
 </script>
 </body></html>
