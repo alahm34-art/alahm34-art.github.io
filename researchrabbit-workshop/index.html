@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ResearchRabbit: توظيف شبكات الاستشهادات في اكتشاف الأدبيات العلمية وتحليلها</title>
+<style>
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:400;font-display:block;src:url(ibm-plex-sans-arabic-arabic-400-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EFD-10EFF,U+1EE00-1EEFF}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:400;font-display:block;src:url(ibm-plex-sans-arabic-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:500;font-display:block;src:url(ibm-plex-sans-arabic-arabic-500-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EFD-10EFF,U+1EE00-1EEFF}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:500;font-display:block;src:url(ibm-plex-sans-arabic-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:600;font-display:block;src:url(ibm-plex-sans-arabic-arabic-600-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EFD-10EFF,U+1EE00-1EEFF}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:600;font-display:block;src:url(ibm-plex-sans-arabic-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:700;font-display:block;src:url(ibm-plex-sans-arabic-arabic-700-normal.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0898-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC,U+102E0-102FB,U+10E60-10E7E,U+10EFD-10EFF,U+1EE00-1EEFF}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:700;font-display:block;src:url(ibm-plex-sans-arabic-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root {
+  --navy: #2E408D;
+  --navy-d: #1E2A5E;
+  --blue: #1A97D4;
+  --blue-ink: #0F6FA3;
+  --green: #94C83D;
+  --green-ink: #4E7A12;
+  --ink: #1F2937;
+  --body: #3F4A5C;
+  --soft: #F3F6FB;
+  --line: #DDE4EF;
+  --red: #C8323E;
+  --amber: #B45309;
+}
+
+section {
+  padding: 96px 120px 88px;
+  background: #FFFFFF;
+  color: var(--ink);
+  font-family: 'IBM Plex Sans Arabic', Tahoma, sans-serif;
+  direction: rtl;
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  position: relative;
+}
+section::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 12px; background: linear-gradient(to left, var(--navy) 0 60%, var(--blue) 60% 82%, var(--green) 82% 100%); }
+section.dark, section.section { background: var(--navy-d); color: #fff; }
+section.section { background: var(--navy); }
+
+.en { direction: ltr; unicode-bidi: isolate; }
+
+h1 { font-size: 120px; font-weight: 700; line-height: 1.15; margin: 0; color: var(--navy); }
+h2 { font-size: 66px; font-weight: 700; line-height: 1.25; margin: 0 0 32px; color: var(--navy); }
+h2.slim { margin-bottom: 24px; font-size: 58px; }
+h3 { font-size: 40px; font-weight: 700; margin: 0 0 8px; color: var(--navy); }
+p { font-size: 32px; line-height: 1.55; margin: 0; color: var(--body); }
+b { color: var(--ink); font-weight: 700; }
+
+.dark h1, .dark h2, .section h1, .section h2 { color: #fff; }
+.dark p, .section p { color: #D6DCF0; }
+.dark b, .section b { color: #fff; }
+
+.top { display: flex; justify-content: space-between; align-items: center; margin: -40px 0 36px; }
+.tag { font-size: 24px; font-weight: 600; color: var(--blue-ink); display: flex; gap: 18px; align-items: center; }
+.tag span { background: var(--soft); color: var(--navy); border-radius: 999px; padding: 4px 18px; font-weight: 600; }
+.logo { height: 64px; width: auto; }
+
+.eyebrow { font-size: 28px; font-weight: 600; color: var(--blue-ink); margin: 0 0 20px; }
+.dark .eyebrow, .section .eyebrow { color: var(--green); }
+.lead { font-size: 40px; line-height: 1.5; max-width: 1500px; }
+.spacer { flex: 1; }
+
+.cover-logo { position: absolute; top: 72px; left: 120px; background: #fff; border-radius: 22px; padding: 18px 26px; }
+.cover-logo img { height: 120px; width: auto; display: block; }
+#cover h1 { font-size: 150px; color: #fff; margin-top: 150px; }
+.h1sub { font-size: 50px; font-weight: 600; color: #fff !important; line-height: 1.35; margin-top: 18px; max-width: 1500px; }
+.ensub { font-size: 30px; color: #AEB9DD !important; direction: ltr; text-align: right; margin-top: 10px; }
+.team { display: flex; gap: 28px; }
+.team p { flex: 1; background: rgba(255,255,255,.08); border-top: 6px solid var(--green); border-radius: 18px; padding: 22px 28px; font-size: 26px; display: flex; flex-direction: column; }
+.team p:nth-child(2) { border-top-color: var(--blue); }
+.team p:nth-child(3) { border-top-color: #fff; }
+.team b { font-size: 32px; }
+
+.row { display: flex; align-items: center; gap: 80px; }
+.big { font-size: 190px; font-weight: 700; line-height: 1; color: var(--blue); direction: ltr; }
+
+.stats { display: flex; gap: 32px; }
+.stat { flex: 1; background: var(--soft); border-radius: 24px; padding: 40px 44px; border-top: 8px solid var(--navy); }
+.stat:nth-child(2) { border-top-color: var(--blue); }
+.stat:nth-child(3) { border-top-color: var(--green); }
+.stat .n { font-size: 84px; font-weight: 700; color: var(--navy); line-height: 1.1; margin-bottom: 12px; }
+.stat p { font-size: 28px; }
+
+.split { display: flex; gap: 60px; align-items: center; flex: 1; }
+.split > div:first-child { flex: 1.05; }
+.art { flex: 1; }
+.net { width: 100%; height: auto; }
+.kicker { font-size: 30px; color: var(--blue-ink); font-weight: 600; margin: -20px 0 36px; text-align: right; }
+.defs { display: flex; flex-direction: column; gap: 22px; margin-bottom: 40px; }
+.defs p { display: flex; align-items: center; gap: 18px; }
+.dot { width: 30px; height: 30px; border-radius: 50%; flex: none; }
+.dot.g { background: var(--green); } .dot.n { background: var(--navy); }
+.line { width: 34px; height: 5px; background: var(--blue); flex: none; }
+.quote { font-size: 34px; background: var(--soft); border-inline-start: 8px solid var(--green); padding: 24px 32px; border-radius: 14px; }
+
+.flow { display: flex; gap: 26px; margin-top: 40px; }
+.fs { flex: 1; background: var(--soft); border-radius: 24px; padding: 38px 34px; position: relative; }
+.fs .k, .card .k { width: 64px; height: 64px; border-radius: 50%; background: var(--navy); color: #fff; font-size: 34px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-bottom: 22px; }
+.fs:nth-child(2) .k { background: var(--blue); } .fs:nth-child(3) .k { background: var(--green-ink); } .fs:nth-child(4) .k { background: var(--navy-d); }
+.fs .en { font-size: 26px; color: var(--blue-ink); font-weight: 600; margin-bottom: 16px; text-align: right; }
+.fs p:last-child { font-size: 28px; }
+
+.tb { width: 100%; border-collapse: separate; border-spacing: 0; border-radius: 20px; overflow: hidden; font-size: 30px; }
+.tb th { background: var(--navy); color: #fff; font-weight: 600; text-align: right; padding: 22px 30px; }
+.tb td { padding: 20px 30px; color: var(--ink); border-bottom: 1px solid var(--line); background: #fff; }
+.tb tr:nth-child(odd) td { background: #F8FAFC; }
+.tb td.hi { color: var(--navy); font-weight: 700; }
+.tb.small { font-size: 27px; }
+.tb tr.me td { background: #EAF5DA; font-weight: 600; }
+.foot { font-size: 22px; color: #66707F; margin-top: 18px; }
+
+.two { display: flex; gap: 36px; flex: 1; align-items: stretch; }
+.card { flex: 1; background: var(--soft); border-radius: 24px; padding: 40px 44px; }
+.card .ct { font-size: 40px; font-weight: 700; color: var(--navy); margin-bottom: 18px; }
+.card.yes { border-top: 8px solid var(--green); }
+.card.no { border-top: 8px solid var(--red); }
+.card.no .ct { color: var(--red); }
+.card ul { margin: 0; padding-inline-start: 34px; }
+.card li { font-size: 30px; line-height: 1.6; color: var(--body); margin-bottom: 6px; }
+.card.plan { border-top: 8px solid var(--blue); }
+.card.plan.paid { border-top-color: var(--navy); }
+.card .ct small { display: block; font-size: 24px; font-weight: 500; color: var(--body); }
+.banner { margin-top: 32px; background: var(--navy); color: #fff !important; border-radius: 18px; padding: 24px 36px; font-size: 34px; }
+.banner b { color: var(--green); }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; margin-top: 30px; }
+.grid4 .card .ct { font-size: 34px; }
+.grid4 .card p { font-size: 28px; }
+
+.who { font-size: 40px; font-weight: 700; color: var(--green) !important; }
+.section h1 { font-size: 140px; }
+
+.shotrow { display: flex; gap: 40px; align-items: flex-start; flex: 1; min-height: 0; }
+.shot { flex: 1.9; margin: 0; background: var(--soft); border-radius: 20px; padding: 16px; display: flex; align-items: center; justify-content: center; height: 100%; box-sizing: border-box; }
+.shot img { max-width: 100%; max-height: 720px; object-fit: contain; border-radius: 10px; box-shadow: 0 8px 28px rgba(30,42,94,.18); }
+.marks { flex: 1; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; }
+.marks li { display: flex; gap: 18px; align-items: flex-start; background: var(--navy-d); border-radius: 16px; padding: 20px 24px; }
+.marks li span { font-size: 27px; line-height: 1.5; color: #fff; }
+.marks li b { color: #fff; }
+.marks i { font-style: normal; flex: none; width: 48px; height: 48px; border-radius: 50%; background: #0DCFDA; color: #003944; font-weight: 700; font-size: 26px; display: flex; align-items: center; justify-content: center; }
+.marks i.r { background: var(--red); color: #fff; }
+
+.snow { display: flex; align-items: center; gap: 30px; }
+.sb { flex: 1; background: var(--soft); border-radius: 22px; padding: 34px 40px; }
+.sb.back { border-inline-start: 10px solid var(--blue); }
+.sb.fwd { border-inline-end: 10px solid var(--green); }
+.sb .ct { font-size: 36px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+.seed { width: 170px; height: 170px; border-radius: 50%; background: var(--green); color: var(--navy-d); font-size: 36px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; }
+.note { margin-top: 32px; font-size: 30px; background: #E8F1FB; border-inline-start: 8px solid var(--blue); padding: 20px 30px; border-radius: 14px; }
+.warnbar { font-size: 30px; background: #FEF3C7; border-inline-start: 8px solid var(--amber); padding: 22px 32px; border-radius: 14px; color: #5B3A07; }
+.refs { font-size: 20px; color: #AEB9DD !important; direction: ltr; text-align: left; margin-top: 26px; line-height: 1.5; }
+#closing h1 { font-size: 124px; margin-top: 120px; }
+
+.rise { animation: rise .6s both; }
+.d1 { animation-delay: .12s; } .d2 { animation-delay: .24s; } .d3 { animation-delay: .36s; }
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+/* fill vertical space on card slides */
+.flow { flex: 1; margin: 56px 0 24px; }
+.fs { display: flex; flex-direction: column; justify-content: center; padding: 48px 40px; }
+.fs h3 { font-size: 46px; }
+.fs p:last-child { font-size: 32px; }
+.grid4 { flex: 1; margin: 48px 0 24px; }
+.grid4 .card { display: flex; flex-direction: column; justify-content: center; }
+.grid4 .card .ct { font-size: 40px; }
+.grid4 .card p { font-size: 32px; }
+#ai .two { margin-top: 24px; }
+#ai .card p { font-size: 38px; line-height: 1.7; }
+
+/* QR code to the illustrated guide */
+.qrbox { position: absolute; left: 120px; bottom: 96px; display: flex; align-items: center; gap: 28px; background: #fff; border-radius: 24px; padding: 22px 30px 22px 22px; direction: ltr; }
+.qrbox img { width: 230px; height: 230px; display: block; }
+.qrbox p { direction: rtl; text-align: right; font-size: 28px; line-height: 1.45; color: var(--body) !important; }
+.qrbox p b { color: var(--navy) !important; font-size: 32px; }
+.qrbox.sm img { width: 190px; height: 190px; }
+#closing .refs { padding-left: 660px; }
+
+/* full-width presenter-paced clip slides */
+.vclip .top { margin-bottom: 14px; }
+.vclip .cliptag { font-size: 26px; font-weight: 600; color: var(--green-ink); margin: 0 0 12px; }
+.vidwrap { display: flex; justify-content: center; }
+.vidwrap img { width: 1400px; height: 788px; object-fit: contain; border-radius: 14px; background: #0F1530; box-shadow: 0 10px 30px rgba(30,42,94,.22); }
+
+/* recorded clips, poll, responsible use, task and output */
+.cliptag { font-size: 26px; font-weight: 600; color: var(--green-ink); margin: 0 0 8px; }
+.clip .shot img { max-height: 600px; }
+.taskout { margin-top: 24px; }
+.taskout .card { display: flex; flex-direction: column; justify-content: center; padding: 48px 52px; }
+.taskout .card .ct { font-size: 48px; margin-bottom: 28px; }
+.taskout .task { font-size: 44px; line-height: 1.6; }
+.taskout li { font-size: 40px; line-height: 1.8; }
+.pollrow { margin-top: 24px; }
+.pollcard { display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.pollcard .ct { font-size: 56px; color: var(--blue-ink); margin-bottom: 12px; }
+.pollcard .opt { font-size: 64px; font-weight: 700; color: var(--navy); direction: ltr; text-align: center; }
+.fragment { opacity: 0; }
+.fragment.visible { opacity: 1; transition: opacity .4s; }
+.resp .card { justify-content: flex-start; padding: 36px 32px; }
+.resp .card .ct { font-size: 34px; margin-bottom: 12px; }
+.resp .card p { font-size: 28px; }
+.resp .card .k { font-size: 30px; margin-bottom: 18px; }
+
+
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#stage{position:absolute;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center}
+#stage>section{position:absolute;inset:0;width:1920px;height:1080px;display:none}
+#stage>section.on{display:flex;animation:fadein .35s ease both}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+section aside{display:none!important}
+section.vclip{padding:36px 100px 44px}
+.vidwrap{flex:0 0 auto}
+.vidwrap video{display:block;flex:0 0 auto;width:1500px;height:844px;object-fit:contain;border-radius:14px;background:#0F1530;box-shadow:0 10px 30px rgba(30,42,94,.22)}
+#hud{position:fixed;left:12px;bottom:10px;color:#fff;font:600 14px 'IBM Plex Sans Arabic',Tahoma,sans-serif;background:rgba(0,0,0,.55);padding:4px 12px;border-radius:999px;opacity:0;transition:opacity .3s;direction:ltr;pointer-events:none}
+#hud.show{opacity:1}
+#help{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,15,40,.85);z-index:9;direction:rtl}
+#help.show{display:flex}
+#help div{background:#fff;border-radius:18px;padding:28px 40px;font:400 20px/1.9 'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#1F2937}
+#help b{color:#2E408D}
+body.nocursor{cursor:none}
+video{cursor:pointer}
+#badge{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);font:700 64px sans-serif;color:#fff;background:rgba(30,42,94,.75);width:140px;height:140px;border-radius:50%;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;pointer-events:none}
+#badge.show{opacity:1}
+#bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(20,28,64,.92);padding:8px 14px;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.35);font:600 16px 'IBM Plex Sans Arabic',Tahoma,sans-serif;color:#fff;opacity:0;pointer-events:none;transition:opacity .12s;z-index:8}
+#bar.show{opacity:1;pointer-events:auto}
+#bar button{min-width:48px;height:48px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:18px;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0 14px}
+#bar button:hover{background:#1A97D4}
+#bar button{direction:ltr}#bar button i{font-style:normal;order:0}#bar #bPrev i{order:-1}#bar #bNext i{order:1}#bar button>*{display:inline-block}#bar .inner{display:flex;gap:8px;align-items:center}
+#bar #bNext{background:#94C83D;color:#1E2A5E}
+#bar #bNext:hover{background:#a8dc4f}
+#seekbox{display:flex;align-items:center;gap:10px}
+#seekbox.off{display:none}
+#seek{width:340px;height:44px;accent-color:#94C83D;cursor:pointer}
+#tm,#cnt{font-variant-numeric:tabular-nums;min-width:86px;text-align:center;opacity:.9}
+
+
+</style></head><body>
+<div id="stage">
+<section id="cover" class="dark" data-transition="fade">
+
+<div class="cover-logo"><img src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<p class="eyebrow rise">سلسلة «حلول الذكاء الاصطناعي والتطبيقات التخصصية للبحث والابتكار» · الجلسة الرابعة</p>
+<h1 class="rise d1"><span class="en">ResearchRabbit</span></h1>
+<p class="h1sub rise d2">توظيف شبكات الاستشهادات في اكتشاف الأدبيات العلمية وتحليلها</p>
+<p class="ensub rise d2">Leveraging Citation Networks for Scientific Literature Discovery and Analysis</p>
+<div class="spacer"></div>
+<div class="team rise d3"><p><b>محمد منصور مجممي</b><span>كيف تعمل؟</span></p><p><b>أحمد عطيه الزهراني</b><span>كيف نستخدمها؟</span></p><p><b>شرف عبدالرحمن الزهراني</b><span>ما قيمتها العلمية؟</span></p></div>
+<aside>محمد (0:00). رحّب بالحضور في 20 ثانية، وعرّف بالعنوان والمحاور الثلاثة بسطر واحد لكل محور.</aside>
+</section>
+
+<section id="hook" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 1 · كيف تعمل؟<span>محمد منصور مجممي</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<p class="eyebrow">سؤال في الدردشة</p>
+<h2 class="rise">كم نتيجة تعطيك Google Scholar<br>لو كتبت «intrusion detection deep learning»؟</h2>
+<div class="spacer"></div>
+<div class="row"><p class="big rise d1">+1,000,000</p><p class="lead rise d2">الباحث لا يغرق من <b>قلة</b> المصادر،<br>بل من <b>كثرتها</b>.</p></div>
+<aside>محمد (0:30). اطرح السؤال، واطلب الإجابة في الدردشة. انتظر 20 ثانية، ثم اكشف الرقم: أكثر من مليون نتيجة. الرسالة: المشكلة ليست الوصول للمصادر، بل الاختيار بينها.</aside>
+</section>
+
+<section id="what" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 1 · كيف تعمل؟<span>محمد منصور مجممي</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise">ما هي <span class="en">ResearchRabbit</span>؟</h2>
+<p class="lead rise d1">أداة ويب تكتشف الأدبيات <b>بصريًا</b>. لا تكتفي بالكلمات المفتاحية، بل تبني لك <b>خريطة</b> من البحوث المترابطة.</p>
+<div class="spacer"></div>
+<div class="stats rise d2">
+<div class="stat"><p class="n en">320M+</p><p>بحث أكاديمي في قاعدة بياناتها</p></div>
+<div class="stat"><p class="n en">2025</p><p>استحوذت عليها <span class="en">Litmaps</span> في مايو، ونسخة جديدة كليًا في أكتوبر</p></div>
+<div class="stat"><p class="n">مجانية</p><p>الأساسيات مجانية، وباقة مدفوعة اسمها <span class="en">RR+</span></p></div>
+</div>
+<aside>محمد (1:30). الأرقام من صفحة الباقات في الموقع، ديسمبر 2026. نبّه أن الواجهة تغيّرت كليًا في أكتوبر 2025، فأغلب الشروحات القديمة على يوتيوب لا تطابقها.</aside>
+</section>
+
+<section id="network" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 1 · كيف تعمل؟<span>محمد منصور مجممي</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<div class="split">
+<div><h2 class="rise">شبكة الاستشهادات</h2>
+<p class="en kicker">Citation Network</p>
+<div class="defs rise d1"><p><i class="dot g"></i><b>البذرة</b> <span class="en">Seed</span>: البحث الذي تثق فيه وتبدأ منه.</p>
+<p><i class="dot n"></i><b>النقطة</b>: كل بحث في الخريطة.</p>
+<p><i class="line"></i><b>الخط</b>: كل استشهاد بين بحثين.</p></div>
+<p class="quote rise d2">تشبه <b>شجرة النسب</b> للبحوث: تريك من بنى على عمل من.</p></div>
+<div class="art rise d1"><svg viewBox="0 0 760 520" class="net" aria-label="رسم لشبكة استشهادات: بحث في المركز تتصل به بحوث أخرى بخطوط"><g stroke="#1A97D4" stroke-width="4" stroke-opacity=".55">
+<line x1="380" y1="260" x2="140" y2="110"/><line x1="380" y1="260" x2="620" y2="100"/><line x1="380" y1="260" x2="110" y2="390"/><line x1="380" y1="260" x2="640" y2="410"/><line x1="380" y1="260" x2="380" y2="470"/><line x1="140" y1="110" x2="620" y2="100"/><line x1="110" y1="390" x2="380" y2="470"/><line x1="620" y1="100" x2="640" y2="410"/><line x1="140" y1="110" x2="40" y2="230"/><line x1="640" y1="410" x2="730" y2="270"/></g>
+<g fill="#2E408D"><circle cx="140" cy="110" r="26"/><circle cx="620" cy="100" r="34"/><circle cx="110" cy="390" r="24"/><circle cx="640" cy="410" r="22"/><circle cx="380" cy="470" r="18"/><circle cx="40" cy="230" r="14"/><circle cx="730" cy="270" r="16"/></g>
+<circle cx="380" cy="260" r="52" fill="#94C83D"/><circle cx="380" cy="260" r="72" fill="none" stroke="#94C83D" stroke-width="5" stroke-opacity=".45"/></svg></div></div>
+<aside>محمد (2:30). أشر للنقطة الخضراء: هذه البذرة. الخطوط تخرج منها وإليها. شبّهها بشجرة النسب: من الأب؟ ومن الأبناء؟</aside>
+</section>
+
+<section id="steps" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 1 · كيف تعمل؟<span>محمد منصور مجممي</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise">كيف تعمل؟ أربع خطوات</h2>
+<div class="flow rise d1">
+<div class="fs"><p class="k">1</p><h3>البذرة</h3><p class="en">Seed</p><p>تختار بحثًا واحدًا تثق فيه.</p></div>
+<div class="fs"><p class="k">2</p><h3>التنمية</h3><p class="en">Grow</p><p>تجلب الأداة البحوث المرتبطة به.</p></div>
+<div class="fs"><p class="k">3</p><h3>الاتجاه</h3><p class="en">Refs · Cites</p><p>للخلف إلى مراجعه، أو للأمام إلى من استشهد به.</p></div>
+<div class="fs"><p class="k">4</p><h3>التكرار</h3><p class="en">Add as Seed</p><p>كل بحث مهم يصير بذرة جديدة، فتكبر الخريطة.</p></div>
+</div>
+<aside>محمد (3:30). هذه الخطوات الأربع هي ما سترونه في مقاطع أحمد بعد قليل. قل: «احفظوا الكلمات الأربع: Seed، Grow، الاتجاه، التكرار».</aside>
+</section>
+
+<section id="compare" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 1 · كيف تعمل؟<span>محمد منصور مجممي</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise">البحث التقليدي والبحث الشبكي</h2>
+<p class="lead rise d1">الفرق في نقطتين: من أين تبدأ، وكيف ترى النتائج.</p>
+<div class="spacer"></div>
+<table class="tb rise d2"><tr><th></th><th>البحث التقليدي <span class="en">Google Scholar</span></th><th>البحث الشبكي <span class="en">ResearchRabbit</span></th></tr>
+<tr><td>نقطة البداية</td><td>كلمات مفتاحية</td><td class="hi">بحث موثوق (بذرة)</td></tr>
+<tr><td>النتيجة</td><td>قائمة طويلة</td><td class="hi">خريطة مترابطة</td></tr>
+<tr><td>العلاقات بين البحوث</td><td>مخفية</td><td class="hi">ظاهرة بالخطوط</td></tr>
+<tr><td>الزمن</td><td>لا يظهر</td><td class="hi">الأقدم يسار، والأحدث يمين</td></tr></table>
+<aside>محمد (4:30). إن تأخرت عن الوقت فتخطَّ هذه الشريحة. لا تقل إن Google Scholar سيئ: هو أوسع تغطية. الفكرة أن كل أداة لها دور، وشرف سيعود لهذه المقارنة.</aside>
+</section>
+
+<section id="ai" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 1 · كيف تعمل؟<span>محمد منصور مجممي</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise">أين الذكاء الاصطناعي فيها؟</h2>
+<div class="two rise d1">
+<div class="card no"><p class="ct">ليس توليديًا</p><p>لا يكتب نصًا.<br>لا يولّد مراجع.<br>لا يخترع مصادر.</p></div>
+<div class="card yes"><p class="ct">ذكاء شبكي</p><p>يقرأ الروابط بين البحوث.<br>يحلل الاستشهاد والتأليف.<br>ثم يرشّح لك.</p></div>
+</div>
+<p class="banner rise d2">كل ترشيح منها <b>بحث حقيقي موجود فعلًا</b>.</p>
+<aside>محمد (5:15). الأداة لا «تهلوس» مراجع مثل نماذج اللغة، لأنها لا تولّد أصلًا. لكن قل بوضوح: موجود لا يعني صالحًا، فقد تعرض بحثًا مسحوبًا كما سترون في مقطع أحمد الأول.</aside>
+</section>
+
+<section id="features" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 1 · كيف تعمل؟<span>محمد منصور مجممي</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise">المهمة والمخرج</h2>
+<div class="two taskout rise d1">
+<div class="card plan"><p class="ct">المهمة</p><p class="task">تستكشف الدراسات المرتبطة بموضوعك انطلاقًا من بحث واحد تثق فيه، وتريك العلاقات بينها.</p></div>
+<div class="card yes"><p class="ct">المخرج المتوقع</p><ul><li>خريطة للعلاقات بين الدراسات</li><li>مجموعة دراسات مختارة <span class="en">(Collection)</span></li><li>قائمة مراجع جاهزة لـ <span class="en">Zotero</span></li></ul></div>
+</div>
+<aside>محمد (6:15). قل: «هذا ما ستراه بعد قليل في ثلاثة مقاطع: من بحث واحد إلى قائمة مراجع». ثم سلّم لأحمد.</aside>
+</section>
+
+<section id="handoff1" class="section" data-transition="fade">
+
+<p class="eyebrow">المحور 2</p>
+<h1 class="rise">كيف نستخدمها؟</h1>
+<p class="lead rise d1">ثلاثة مقاطع على بحث واحد: <span class="en">RTIDS · Wu et al. (2022) · IEEE Access</span></p>
+<div class="spacer"></div>
+<p class="who rise d2">أحمد عطيه الزهراني</p>
+<div class="qrbox sm rise d2"><img src="09b896786b98ec0dee656ae61bf902ee.png" alt="رمز QR للدليل المصوّر"><p><b>تابع معنا بالدليل</b><br>10 خطوات مصوّرة</p></div>
+<aside>محمد (7:00): «الآن نراها على بحث حقيقي، ومعكم أحمد». أحمد يعرّف بالبحث بجملة واحدة: بحث عن كشف الاختراق في الشبكات.</aside>
+</section>
+
+<section id="clip1" class="vclip" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<p class="cliptag">المقطع 1 · من البحث إلى الخريطة · الجزء 1 من 3</p>
+<div class="vidwrap"><video src="c1_part1.mp4" poster="c1_part1.jpg" muted playsinline preload="auto" aria-label="مقطع: البحث عن RTIDS، ثم إبراز البحث المسحوب Saranya 2024 بإطار أحمر"></video></div>
+<aside>أحمد (7:30). يشتغل المقطع وحده ويتوقف عند البحث المسحوب. قل: «انتبهوا: بحثان بالعنوان نفسه، والثاني عليه Retraction Notice، أي مسحوب. الأداة عرضته ولم تحذفه، والتحقق مسؤوليتك أنت. هذا ما سيعود له شرف». ثم انتقل للشريحة التالية.</aside>
+</section>
+
+<section id="clip1b" class="vclip" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<p class="cliptag">المقطع 1 · من البحث إلى الخريطة · الجزء 2 من 3</p>
+<div class="vidwrap"><video src="c1_part2.mp4" poster="c1_part2.jpg" muted playsinline preload="auto" aria-label="مقطع: جعل Wu 2022 بذرة ثم Grow فتظهر الخريطة"></video></div>
+<aside>أحمد. يختار Wu 2022 بذرة ويضغط Grow. عند ظهور الخريطة قل: «من بحث واحد صارت عندنا خريطة كاملة للبحوث المرتبطة به». ثم انتقل.</aside>
+</section>
+
+<section id="clip1c" class="vclip" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<p class="cliptag">المقطع 1 · من البحث إلى الخريطة · الجزء 3 من 3</p>
+<div class="vidwrap"><video src="c1_part3.mp4" poster="c1_part3.jpg" muted playsinline preload="auto" aria-label="مقطع: قراءة الخريطة مع أسهم الأقدم والأحدث والأكثر استشهادًا"></video></div>
+<aside>أحمد. تظهر الأسهم. قل: «اليسار أقدم، واليمين أحدث، والأعلى أكثر استشهادًا. He 2016 في القمة لأنه بحث تأسيسي في التعلم العميق يستشهد به الجميع». ثم انتقل.</aside>
+</section>
+
+<section id="clip2" class="vclip" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<p class="cliptag">المقطع 2 · كرة الثلج · الجزء 1 من 4</p>
+<div class="vidwrap"><video src="c2_part1.mp4" poster="c2_part1.jpg" muted playsinline preload="auto" aria-label="مقطع: النمو للخلف بـ Refs of Seeds وظهور بحوث أقدم"></video></div>
+<aside>أحمد (10:00). قل: «للخلف: نجلب البحوث التي بنى عليها RTIDS. لاحظوا البحوث الجديدة باللون الأزرق، وكلها أقدم منه».</aside>
+</section>
+
+<section id="clip2b" class="vclip" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<p class="cliptag">المقطع 2 · كرة الثلج · الجزء 2 من 4</p>
+<div class="vidwrap"><video src="c2_part2.mp4" poster="c2_part2.jpg" muted playsinline preload="auto" aria-label="مقطع: النمو للأمام بـ Cites of Seeds وظهور بحوث أحدث"></video></div>
+<aside>أحمد. قل: «للأمام: من جاء بعده واستشهد به. البحوث الجديدة ظهرت يمين الخريطة وأسفلها، 2025 و2026. هذه أحدث الدراسات في موضوعك».</aside>
+</section>
+
+<section id="clip2c" class="vclip" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<p class="cliptag">المقطع 2 · كرة الثلج · الجزء 3 من 4</p>
+<div class="vidwrap"><video src="c2_part3.mp4" poster="c2_part3.jpg" muted playsinline preload="auto" aria-label="مقطع: فتح Sharafaldin 2018 وحفظه في مجموعة جديدة اسمها Workshop"></video></div>
+<aside>أحمد. قل: «وجدنا بحثًا مهمًا: Sharafaldin 2018، وهو بحث مجموعة البيانات CICIDS2017. نحفظه في مجموعة جديدة اسمها Workshop. هكذا تنشئ مجموعة لكل فصل في بحثك».</aside>
+</section>
+
+<section id="clip2d" class="vclip" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<p class="cliptag">المقطع 2 · كرة الثلج · الجزء 4 من 4</p>
+<div class="vidwrap"><video src="c2_part4.mp4" poster="c2_part4.jpg" muted playsinline preload="auto" aria-label="مقطع: جعل Panigrahi 2018 بذرة جديدة فتكبر الخريطة"></video></div>
+<aside>أحمد. قل: «كل بحث مهم يصير بذرة جديدة، فتكبر الخريطة جولة بعد جولة. هذه كرة الثلج التي سيشرح شرف أصلها المنهجي».</aside>
+</section>
+
+<section id="clip3" class="vclip" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<p class="cliptag">المقطع 3 · المخرج · الجزء 1 من 2</p>
+<div class="vidwrap"><video src="c3_part1.mp4" poster="c3_part1.jpg" muted playsinline preload="auto" aria-label="مقطع: تحديد بحوث مجموعة Workshop وتصديرها بصيغة RIS ونزول الملف"></video></div>
+<aside>أحمد (12:45). قل: «هذا ما جمعناه. نحدده ونصدّره بصيغة RIS، وهي صيغة تقرؤها برامج إدارة المراجع. والتصدير مجاني».</aside>
+</section>
+
+<section id="clip3b" class="vclip" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<p class="cliptag">المقطع 3 · المخرج · الجزء 2 من 2</p>
+<div class="vidwrap"><video src="c3_part2.mp4" poster="c3_part2.jpg" muted playsinline preload="auto" aria-label="مقطع: استيراد ملف RIS في Zotero وظهور المرجعين ورسالة اكتمل الاستيراد"></video></div>
+<aside>أحمد. قل: «في Zotero: File ثم Import. اكتمل الاستيراد، والمرجعان جاهزان. وكل مرجع معه رقم DOI، فنستشهد بالبحث من ناشره، لا من الأداة. تعرفون Zotero من ورشة الأحد». ثم انتقل لشريحة التصويت.</aside>
+</section>
+
+<section id="poll" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<p class="eyebrow">سؤال في الدردشة</p>
+<h2 class="rise">أي اتجاه يوصلك إلى أحدث الدراسات؟</h2>
+<div class="two pollrow rise d1">
+<div class="card plan pollcard"><p class="ct">أ</p><p class="opt">Refs of Seeds</p></div>
+<div class="card plan pollcard"><p class="ct">ب</p><p class="opt">Cites of Seeds</p></div>
+</div>
+<p class="banner fragment">الجواب: <b>ب</b>. تتبع من استشهد بالبذرة بعد نشرها.</p>
+<aside>أحمد (15:00). اطلب الإجابة بحرف واحد في الدردشة. انتظر 20 ثانية، ثم اضغط لتظهر الإجابة. ثم قل: «والآن: ما قيمة هذا علميًا؟ معكم شرف».</aside>
+</section>
+
+<section id="handoff2" class="section" data-transition="fade">
+
+<p class="eyebrow">المحور 3</p>
+<h1 class="rise">ما قيمتها العلمية؟</h1>
+<p class="lead rise d1">الدراسات السابقة · الفجوة البحثية · المقارنة · الحدود · الاستخدام المسؤول</p>
+<div class="spacer"></div>
+<p class="who rise d2">شرف عبدالرحمن الزهراني</p>
+<aside>شرف (16:00). ابدأ بجملة: «رأينا كيف تعمل وكيف نستخدمها. الآن: هل تستحق مكانًا في منهجية بحثك؟»</aside>
+</section>
+
+<section id="snowball" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 3 · ما قيمتها العلمية؟<span>شرف عبدالرحمن الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise">في كتابة الدراسات السابقة</h2>
+<p class="lead rise d1">تنقل جمع الدراسات من بحث عشوائي إلى <b>خطوات منهجية</b>: تطبيق بصري لطريقة كرة الثلج <span class="en">Snowballing</span> (Wohlin, 2014).</p>
+<div class="spacer"></div>
+<div class="snow rise d2"><div class="sb back"><p class="ct">للخلف <span class="en">Backward</span></p><p>تتبع مراجع البذرة <span class="en">(Refs of Seeds)</span></p></div><div class="seed">البذرة</div><div class="sb fwd"><p class="ct">للأمام <span class="en">Forward</span></p><p>تتبع من استشهد بها <span class="en">(Cites of Seeds)</span></p></div></div>
+<p class="note rise d3">ومجموعات الخريطة تقترح عليك <b>محاور</b> فصل الدراسات السابقة نفسه.</p>
+<aside>شرف (16:30). اذكر المرجع: Wohlin 2014 في مؤتمر EASE. هذه منهجية معتمدة يمكن ذكرها في فصل المنهجية.</aside>
+</section>
+
+<section id="gap" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 3 · ما قيمتها العلمية؟<span>شرف عبدالرحمن الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise">في اكتشاف الفجوة البحثية</h2>
+<table class="tb rise d1"><tr><th>السؤال</th><th>مثال من خريطة <span class="en">RTIDS</span></th></tr>
+<tr><td><b>1. ماذا يفعل الباحثون؟</b></td><td>نماذج <span class="en">Transformer</span> تعلن دقة تقارب 99% على بيانات <span class="en">CICIDS2017</span></td></tr>
+<tr><td><b>2. ماذا يقول النقّاد؟</b></td><td>بحوث في الخريطة نفسها وجدت أخطاء في <span class="en">CICIDS2017</span></td></tr>
+<tr><td><b>3. أين التناقض؟</b></td><td class="hi">دقة عالية على بيانات فيها أخطاء: هل تصمد على بيانات أخرى؟</td></tr></table>
+<div class="spacer"></div>
+<p class="warnbar rise d2">الناتج <b>فرضية لا نتيجة</b>: تُقرأ البحوث كاملة، ويُتأكد أن أحدًا لم يسبق إليها، وتُعرض على المشرف.</p>
+<aside>شرف (17:45). هذه أهم شريحة في المحور. وضّح أن الأداة تعطي خيطًا، والحكم بالقراءة.</aside>
+</section>
+
+<section id="tools" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 3 · ما قيمتها العلمية؟<span>شرف عبدالرحمن الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise">المقارنة مع أدوات أخرى</h2>
+<table class="tb small rise d1"><tr><th>الأداة</th><th>طريقة العرض</th><th>الخطة المجانية</th><th>ملاحظة</th></tr>
+<tr><td class="en">Google Scholar</td><td>قائمة بالكلمات المفتاحية</td><td>مجاني بالكامل</td><td>أوسع تغطية، بلا خريطة</td></tr>
+<tr><td class="en">Connected Papers</td><td>خريطة تشابه من بحث واحد</td><td>5 خرائط شهريًا</td><td>بذرة واحدة لكل خريطة</td></tr>
+<tr><td class="en">Litmaps</td><td>خريطة زمنية مع تنبيهات</td><td>خريطتان، 100 بحث لكل خريطة</td><td>المالكة لـ ResearchRabbit منذ 2025</td></tr>
+<tr class="me"><td class="en">ResearchRabbit</td><td>خريطة من بذور متعددة</td><td>حتى 50 بذرة، مشروع واحد</td><td>الأنسب لتتبع الأدبيات خطوة بخطوة</td></tr></table>
+<p class="foot rise d2">الأرقام كما نشرتها الأدوات حتى ديسمبر 2026، وقد تتغير.</p>
+<aside>شرف (19:00). إن تأخرت فاختصرها في جملة واحدة. لا تقل إن ResearchRabbit الأفضل مطلقًا. قل: الأنسب لتتبع الأدبيات بكرة الثلج.</aside>
+</section>
+
+<section id="proscons" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 3 · ما قيمتها العلمية؟<span>شرف عبدالرحمن الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise">المميزات والحدود</h2>
+<div class="two rise d1">
+<div class="card yes"><p class="ct">المميزات</p><ul><li>مجانية في أساسياتها</li><li>تقبل أكثر من بذرة</li><li>تُظهر العلاقات والزمن بصريًا</li><li>تستورد من Zotero وتصدّر المراجع</li><li>لا تخترع مراجع</li></ul></div>
+<div class="card no"><p class="ct">الحدود</p><ul><li>لا تغني عن Scopus وIEEE Xplore في المراجعة المنهجية</li><li>تميل للبحوث كثيرة الاستشهاد</li><li>قد تعرض بحوثًا مكررة أو مسحوبة</li><li>التحليل والتنبيهات في الباقة المدفوعة</li></ul></div>
+</div>
+<aside>شرف (20:15). أعط الحدود نفس الوقت الذي أعطيته للمميزات. هذا ما يميز الطرح الأكاديمي.</aside>
+</section>
+
+<section id="recs" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 3 · ما قيمتها العلمية؟<span>شرف عبدالرحمن الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise">الاستخدام المسؤول</h2>
+<div class="grid4 resp rise d1">
+<div class="card"><p class="k">1</p><p class="ct">حماية البيانات</p><p>ما تستورده يُحفظ عند خدمة خارجية. لا ترفع مسودة أو بيانات سرية.</p></div>
+<div class="card"><p class="k">2</p><p class="ct">التحقق</p><p>افتح المصدر الأصلي قبل الاعتماد. رأيتم بحثًا مسحوبًا بالعنوان نفسه.</p></div>
+<div class="card"><p class="k">3</p><p class="ct">توثيق المصادر</p><p>استشهد بالبحث من ناشره عبر <span class="en">DOI</span>، لا بالأداة.</p></div>
+<div class="card"><p class="k">4</p><p class="ct">الملكية الفكرية</p><p>لا تشارك ملفات <span class="en">PDF</span> مدفوعة. اقرأ النص من المكتبة الرقمية السعودية.</p></div>
+</div>
+<p class="banner rise d2">الأداة <b>تساعدك</b> في الوصول. والفهم والتقييم والحكم <b>مسؤوليتك</b>.</p>
+<aside>شرف (21:15). هذه الممارسات الأربع مطلوبة من المنظمين، فأعطها وقتها كاملًا. اربط الثانية بقصة البحث المسحوب في مقطع أحمد الأول. وفي الثالثة: وثّق البذور وعدد الجولات لتذكرها في منهجية بحثك.</aside>
+</section>
+
+<section id="closing" class="dark" data-transition="fade">
+
+<div class="cover-logo"><img src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<p class="eyebrow rise">الخلاصة</p>
+<h1 class="rise d1">الأداة تكتشف،<br>وأنت تحكم.</h1>
+<div class="spacer"></div>
+<p class="lead rise d2">شكرًا لكم · الأسئلة في الدردشة</p>
+<div class="qrbox rise d2"><img src="09b896786b98ec0dee656ae61bf902ee.png" alt="رمز QR للدليل المصوّر"><p><b>الدليل المصوّر</b><br>امسح الرمز بكاميرا جوالك</p></div>
+<p class="refs rise d3">References: Wohlin, C. (2014). EASE '14. doi:10.1145/2601248.2601268 · Wu, Z., et al. (2022). IEEE Access, 10, 64375–64387. doi:10.1109/ACCESS.2022.3182333 · ResearchRabbit Guide (2026).</p>
+<aside>شرف (23:30). اختم بالجملة، ثم افتح باب الأسئلة حتى 29:00، ومحمد يقرأها من الدردشة. في 29:00: «بعد أن جمعنا الدراسات، كيف نحلل البيانات؟ ننتقل إلى ورشة Google Colab مع أحمد البيشي وعبدالعزيز الغامدي».</aside>
+</section>
+
+<section id="backup" class="section" data-transition="fade">
+<p class="eyebrow">احتياط</p>
+<h1 class="rise">لقطات الشاشة</h1>
+<p class="lead rise d1">إن تعطّل تشغيل مقطع، انتقل إلى لقطاته واشرح عليها.</p>
+<div class="spacer"></div>
+<p class="lead rise d2">المقطع 1: اللقطات 1 إلى 3 · المقطع 2: اللقطتان 4 و5 · المقطع 3: اللقطة 6<br>وبعدها شريحة الباقات، للأسئلة.</p>
+<aside>لا تُعرض هذه الشرائح إلا عند تعطّل المقاطع، أو لسؤال عن الأسعار.</aside>
+</section>
+
+<section id="demo-check" class="demo" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise slim">تحقق من البحث قبل اختياره</h2>
+<div class="shotrow"><figure class="shot rise d1"><img src="88cbdae24624120c4dda01d5005240d5.png" alt="تحقق من البحث قبل اختياره"></figure><ol class="marks rise d2"><li><i class="g">1</i><span><b>Wu, 2022</b>: البحث الأصلي.</span></li><li><i class="r">2</i><span><b>Saranya, 2024</b>: نفس العنوان، وعليه <span class="en">Retraction Notice</span>.</span></li></ol></div>
+<aside>أحمد (9:00). اكتب عنوان RTIDS في البحث. أشر للبحثين: الدرس الأول قبل أي خطوة هو التحقق.</aside>
+</section>
+
+<section id="demo-seed" class="demo" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise slim">اجعله بذرة، ثم Grow</h2>
+<div class="shotrow"><figure class="shot rise d1"><img src="af94fab2626b4de4f1675d4c77845b1e.png" alt="اجعله بذرة، ثم Grow"></figure><ol class="marks rise d2"><li><i class="o">1</i><span><b>الدائرة</b>: تجعل البحث بذرة.</span></li><li><i class="g">2</i><span><b class="en">Grow</b>: ترسم الخريطة.</span></li></ol></div>
+<aside>أحمد (10:00). اضغط الدائرة ثم Grow. نبّه: الضغط على العنوان يفتح التفاصيل ولا يجعله بذرة.</aside>
+</section>
+
+<section id="demo-map" class="demo" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise slim">اقرأ الخريطة</h2>
+<div class="shotrow"><figure class="shot rise d1"><img src="dbc11d9dc892446e8be9587e826fc17a.png" alt="اقرأ الخريطة"></figure><ol class="marks rise d2"><li><i class="o">1</i><span>اليسار أقدم، واليمين أحدث.</span></li><li><i class="b">2</i><span>الأعلى أكثر استشهادًا.</span></li><li><i class="g">3</i><span>البذرة <b>Wu 2022</b>.</span></li><li><i class="r">4</i><span><b>He 2016</b>: أكثر من 300 ألف استشهاد.</span></li></ol></div>
+<aside>أحمد (11:30). اسأل الحضور: لماذا He 2016 في القمة؟ لأنه بحث تأسيسي في التعلم العميق يستشهد به الجميع.</aside>
+</section>
+
+<section id="demo-grow" class="demo" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise slim">اختر اتجاه النمو</h2>
+<div class="shotrow"><figure class="shot rise d1"><img src="1c99e9c176cc13acc8b1aaecb5e38722.png" alt="اختر اتجاه النمو"></figure><ol class="marks rise d2"><li><i class="o">1</i><span>أيقونة الترس.</span></li><li><i class="b">2</i><span><span class="en">Refs of Seeds</span> للخلف، أو <span class="en">Cites of Seeds</span> للأمام.</span></li><li><i class="g">3</i><span>عدد النتائج.</span></li><li><i class="o">4</i><span><b class="en">Grow</b>: يضيف ولا يمسح.</span></li></ol></div>
+<aside>أحمد (13:00). جرّب Cites of Seeds أمامهم لتظهر البحوث الأحدث يمين الخريطة. هذه طريقة كرة الثلج التي سيشرحها شرف.</aside>
+</section>
+
+<section id="demo-save" class="demo" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise slim">افتح البحث واحفظه</h2>
+<div class="shotrow"><figure class="shot rise d1"><img src="26d0ef1bf58bceff55b242bf6366e474.png" alt="افتح البحث واحفظه"></figure><ol class="marks rise d2"><li><i class="o">1</i><span><b>العنوان</b>: يفتح التفاصيل.</span></li><li><i class="b">2</i><span><span class="en">Refs</span> و<span class="en">Cites</span>.</span></li><li><i class="g">3</i><span><b class="en">Save to → Collection</b>.</span></li><li><i class="o">4</i><span><b class="en">Add as Seed</b>.</span></li></ol></div>
+<aside>أحمد (14:45). احفظ Sharafaldin 2018 في مجموعة «ورشة». قل: هذا بحث مجموعة بيانات CICIDS2017 التي سيتحدث عنها شرف.</aside>
+</section>
+
+<section id="demo-export" class="demo" data-transition="fade">
+<div class="top"><p class="tag">المحور 2 · كيف نستخدمها؟<span>أحمد عطيه الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise slim">صدّر مراجعك مجانًا</h2>
+<div class="shotrow"><figure class="shot rise d1"><img src="1af11eb57e876f96344712bea04f06f8.png" alt="صدّر مراجعك مجانًا"></figure><ol class="marks rise d2"><li><i class="o">1</i><span><b class="en">BibTeX</b> أو <b class="en">CSV</b> أو <b class="en">RIS</b>.</span></li><li><i class="g">2</i><span>زر التصدير.</span></li></ol></div>
+<aside>أحمد (16:15). من Library حدد البحوث ثم Export. التصدير مجاني. في 17:30 قل: «والآن: ما قيمة هذا علميًا؟ معكم شرف».</aside>
+</section>
+
+<section id="plans" class="" data-transition="fade">
+<div class="top"><p class="tag">المحور 3 · ما قيمتها العلمية؟<span>شرف عبدالرحمن الزهراني</span></p><img class="logo" src="009b7eb0ed4a7f76addc0a2298d72797.png" alt="شعار جامعة الباحة"></div>
+<h2 class="rise">المجانية أم المدفوعة؟</h2>
+<div class="two rise d1">
+<div class="card plan"><p class="ct">المجانية</p><ul><li>البحث في 320+ مليون بحث</li><li>حتى 50 بذرة، ومشروع واحد</li><li>تصدير BibTeX وCSV وRIS</li><li>استيراد من Zotero</li></ul></div>
+<div class="card plan paid"><p class="ct"><span class="en">ResearchRabbit+</span><small>10$ شهريًا بالدفع السنوي</small></p><ul><li>حتى 300 بذرة، ومشاريع متعددة</li><li>الفلترة وسجل البحث الكامل</li><li>تبويب Analyze والتنبيهات</li><li>مؤشرات مخاطر البحوث ومزامنة Zotero</li></ul></div>
+</div>
+<p class="banner rise d2">المجانية <b>تكفي</b> الطالب لمراجعة الأدبيات الأولية.</p>
+<aside>احتياط للأسئلة. الأسعار من صفحة الباقات في ديسمبر 2026.</aside>
+</section>
+
+</div>
+<div id="hud"></div><div id="badge"></div>
+<div id="bar" dir="ltr">
+<button id="bPrev" title="السابق"><i>◀</i><span>السابق</span></button>
+<button id="bPlay" title="إيقاف/تشغيل">❚❚</button>
+<div id="seekbox"><input id="seek" type="range" min="0" max="1000" value="0"><span id="tm">0:00 / 0:00</span></div>
+<button id="bNext" title="التالي"><span>التالي</span><i>▶</i></button>
+<span id="cnt">1 / 34</span>
+<button id="bNotes" title="ملاحظات المقدّم">ملاحظات</button>
+<button id="bFull" title="ملء الشاشة">⛶</button>
+</div>
+<div id="help"><div>
+<b>→ أو زر الريموت</b>: التالي (يُظهر إجابة التصويت أولاً) · <b>←</b>: السابق<br>
+<b>مسافة</b> أو نقرة على المقطع: إيقاف مؤقت / متابعة<br>
+<b>R</b>: إعادة المقطع من البداية<br>
+<b>F</b>: ملء الشاشة · <b>P</b>: نافذة ملاحظات المقدّم<br>
+<b>بالفأرة</b>: حرّكها فيظهر شريط التحكم أسفل الشاشة (السابق، إيقاف، شريط تقديم المقطع، التالي)<br>
+<b>G ثم رقم ثم Enter</b>: الذهاب لشريحة<br>
+أي مفتاح آخر لا يفعل شيئاً · <b>H</b>: هذه القائمة
+</div></div>
+<script>
+const S=[...document.querySelectorAll('#stage>section')],stage=document.getElementById('stage'),hud=document.getElementById('hud');
+const TITLES=["ResearchRabbit", "كم نتيجة تعطيك Google Scholarلو كتبت «intrusion detection deep learning»؟", "ما هي ResearchRabbit؟", "شبكة الاستشهادات", "كيف تعمل؟ أربع خطوات", "البحث التقليدي والبحث الشبكي", "أين الذكاء الاصطناعي فيها؟", "المهمة والمخرج", "كيف نستخدمها؟", "المقطع 1 · من البحث إلى الخريطة · الجزء 1 من 3", "المقطع 1 · من البحث إلى الخريطة · الجزء 2 من 3", "المقطع 1 · من البحث إلى الخريطة · الجزء 3 من 3", "المقطع 2 · كرة الثلج · الجزء 1 من 4", "المقطع 2 · كرة الثلج · الجزء 2 من 4", "المقطع 2 · كرة الثلج · الجزء 3 من 4", "المقطع 2 · كرة الثلج · الجزء 4 من 4", "المقطع 3 · المخرج · الجزء 1 من 2", "المقطع 3 · المخرج · الجزء 2 من 2", "أي اتجاه يوصلك إلى أحدث الدراسات؟", "ما قيمتها العلمية؟", "في كتابة الدراسات السابقة", "في اكتشاف الفجوة البحثية", "المقارنة مع أدوات أخرى", "المميزات والحدود", "الاستخدام المسؤول", "الأداة تكتشف،وأنت تحكم.", "لقطات الشاشة", "تحقق من البحث قبل اختياره", "اجعله بذرة، ثم Grow", "اقرأ الخريطة", "اختر اتجاه النمو", "افتح البحث واحفظه", "صدّر مراجعك مجانًا", "المجانية أم المدفوعة؟"];let i=0,pv=null,t0=null,hudT;
+function fit(){const k=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`translate(-50%,-50%) scale(${k})`}
+addEventListener('resize',fit);fit();
+function frags(s){return [...s.querySelectorAll('.fragment')]}
+function show(n,fromBack){
+  n=Math.max(0,Math.min(S.length-1,n));
+  S.forEach(s=>s.querySelectorAll('video').forEach(v=>{v.pause()}));
+  S[i].classList.remove('on');i=n;const s=S[i];
+  frags(s).forEach(f=>f.classList.toggle('visible',!!fromBack));
+  s.classList.add('on');
+  s.querySelectorAll('video').forEach(v=>{try{v.currentTime=0}catch(e){};const p=v.play();p&&p.catch(()=>{})});
+  if(!t0)t0=Date.now();
+  location.hash='#'+(i+1);flash();notes();
+}
+function next(){const f=frags(S[i]).find(f=>!f.classList.contains('visible'));if(f){f.classList.add('visible');notes();return}show(i+1)}
+function prev(){const v=frags(S[i]).filter(f=>f.classList.contains('visible'));if(v.length){v.at(-1).classList.remove('visible');notes();return}if(i>0)show(i-1,true)}
+function flash(){hud.textContent=(i+1)+' / '+S.length;hud.classList.add('show');clearTimeout(hudT);hudT=setTimeout(()=>hud.classList.remove('show'),1500)}
+let num='',goMode=false,pdrag=false;
+function vids(){return [...S[i].querySelectorAll('video')]}
+function toggle(){const v=vids();if(!v.length)return;const play=v[0].paused;v.forEach(x=>play?x.play():x.pause());badge(play?'▶':'❚❚')}
+const bd=document.getElementById('badge');let bdT;
+function badge(t){bd.textContent=t;bd.classList.add('show');clearTimeout(bdT);bdT=setTimeout(()=>bd.classList.remove('show'),700)}
+addEventListener('keydown',e=>{
+  const k=e.key;e.preventDefault();
+  const help=document.getElementById('help');
+  if(help.classList.contains('show')){if(k==='h'||k==='H'||k==='Escape')help.classList.remove('show');return}
+  if(goMode){
+    if(/^[0-9]$/.test(k)){num+=k;hud.textContent='الذهاب إلى: '+num;return}
+    if(k==='Enter'&&num)show(+num-1);
+    goMode=false;num='';hud.classList.remove('show');return}
+  if(k==='ArrowRight'||k==='PageDown'){bd.classList.remove('show');next()}
+  else if(k==='ArrowLeft'||k==='PageUp'){bd.classList.remove('show');prev()}
+  else if(k===' '||k==='k'||k==='K')toggle();
+  else if(k==='r'||k==='R'){vids().forEach(v=>{v.currentTime=0;v.play()});badge('▶')}
+  else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+  else if(k==='p'||k==='P')openPresenter();
+  else if(k==='g'||k==='G'){goMode=true;num='';hud.textContent='الذهاب إلى: اكتب الرقم ثم Enter';hud.classList.add('show');clearTimeout(hudT)}
+  else if(k==='h'||k==='H')help.classList.add('show');
+});
+stage.addEventListener('click',e=>{if(e.target.tagName==='VIDEO')toggle()});
+const bar=document.getElementById('bar'),seek=document.getElementById('seek'),tm=document.getElementById('tm'),sb=document.getElementById('seekbox');
+let mt,overBar=false;
+function wake(){document.body.classList.remove('nocursor');bar.classList.add('show');clearTimeout(mt);mt=setTimeout(()=>{if(!overBar){bar.classList.remove('show');document.body.classList.add('nocursor')}},2500)}
+addEventListener('mousemove',e=>{document.body.classList.remove('nocursor');clearTimeout(mt);mt=setTimeout(()=>document.body.classList.add('nocursor'),1500);if(e.clientY>innerHeight-110||overBar)bar.classList.add('show');else bar.classList.remove('show')});
+document.addEventListener('mouseleave',()=>bar.classList.remove('show'));
+bar.addEventListener('mouseenter',()=>{overBar=true;bar.classList.add('show')});bar.addEventListener('mouseleave',()=>{overBar=false});
+const btn=(id,f)=>document.getElementById(id).addEventListener('click',e=>{e.stopPropagation();f();e.currentTarget.blur()});
+btn('bPrev',()=>prev());btn('bNext',()=>next());btn('bPlay',()=>toggle());btn('bNotes',()=>openPresenter());
+btn('bFull',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen());
+let dragging=false;
+seek.addEventListener('input',()=>{dragging=true;const v=vids();if(!v.length)return;const t=seek.value/1000*(v[0].duration||0);v.forEach(x=>x.currentTime=t)});
+seek.addEventListener('change',()=>{dragging=false;seek.blur()});
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+(function loop(){const v=vids();sb.classList.toggle('off',!v.length);
+  if(v.length){const d=v[0].duration||0,c=v[0].currentTime;if(!dragging)seek.value=d?Math.round(c/d*1000):0;tm.textContent=fmt(c)+' / '+fmt(d);document.getElementById('bPlay').textContent=v[0].paused?'▶':'❚❚';document.getElementById('bPlay').style.display=''}
+  else document.getElementById('bPlay').style.display='none';
+  document.getElementById('cnt').textContent=(i+1)+' / '+S.length;
+  if(pv&&!pv.closed){const d=pv.document,c=d.getElementById('ctl');if(c){c.classList.toggle('nov',!v.length);if(v.length){const du=v[0].duration||0,ct=v[0].currentTime;if(!pdrag)d.getElementById('sk').value=du?Math.round(ct/du*1000):0;d.getElementById('tt').textContent=fmt(ct)+' / '+fmt(du);d.getElementById('bt').textContent=v[0].paused?'▶':'❚❚'}}}
+  requestAnimationFrame(loop)})();
+function openPresenter(){
+  pv=window.open('','presenter','width=900,height=640');if(!pv)return;
+  pv.document.open();pv.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>ملاحظات المقدّم</title><style>
+  body{margin:0;font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;background:#1E2A5E;color:#fff;padding:22px 28px}
+  #top{display:flex;justify-content:space-between;align-items:center;font-size:22px;color:#94C83D;font-weight:700}
+  #clock{direction:ltr;font-size:34px;color:#fff}#cur{font-size:26px;margin:14px 0 6px;font-weight:700}
+  #notes{background:#fff;color:#1F2937;border-radius:14px;padding:18px 22px;font-size:26px;line-height:1.8;min-height:220px}
+  #nxt{margin-top:14px;font-size:20px;color:#C9D3F0}#ctl{display:flex;gap:10px;align-items:center;margin-top:18px}button{font:inherit;font-size:20px;min-height:48px;padding:0 22px;border-radius:10px;border:0;cursor:pointer;background:#3A4C9E;color:#fff}button.g{background:#94C83D;color:#1E2A5E}#sk{flex:1;height:44px;accent-color:#94C83D}#tt{direction:ltr;min-width:96px;text-align:center}.nov #bt,.nov #sk,.nov #tt{visibility:hidden}
+  </style></head><body><div id="top"><span id="pos"></span><span id="clock">00:00</span></div><div id="cur"></div><div id="notes"></div><div id="nxt"></div>
+  <div id="ctl" dir="ltr"><button id="bp">◀ السابق</button><button id="bt">❚❚</button><input id="sk" type="range" min="0" max="1000" value="0"><span id="tt">0:00 / 0:00</span><button id="bn" class="g">التالي ▶</button></div></body></html>`);pv.document.close();
+  pv.document.getElementById('bn').onclick=()=>next();pv.document.getElementById('bp').onclick=()=>prev();
+  const d=pv.document;d.getElementById('bt').onclick=()=>toggle();
+  d.getElementById('sk').addEventListener('input',e=>{pdrag=true;const v=vids();if(v.length){const t=e.target.value/1000*(v[0].duration||0);v.forEach(x=>x.currentTime=t)}});
+  d.getElementById('sk').addEventListener('change',()=>{pdrag=false});
+  pv.addEventListener('keydown',e=>{e.preventDefault();if(['ArrowRight','PageDown'].includes(e.key))next();else if(['ArrowLeft','PageUp'].includes(e.key))prev();else if(e.key===' ')toggle()});
+  notes();
+}
+function notes(){
+  if(!pv||pv.closed)return;const d=pv.document,a=S[i].querySelector('aside');
+  d.getElementById('pos').textContent='الشريحة '+(i+1)+' من '+S.length;
+  d.getElementById('cur').textContent=TITLES[i];
+  d.getElementById('notes').textContent=a?a.textContent.trim():'—';
+  const hid=frags(S[i]).filter(f=>!f.classList.contains('visible')).length;
+  d.getElementById('nxt').textContent=hid?'الضغطة التالية: تظهر الإجابة في نفس الشريحة':(i+1<S.length?'التالي: '+TITLES[i+1]:'نهاية العرض');
+}
+setInterval(()=>{if(pv&&!pv.closed&&t0){const s=Math.floor((Date.now()-t0)/1000);pv.document.getElementById('clock').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}},1000);
+const h=parseInt(location.hash.slice(1));S[0].classList.add('on');show(isNaN(h)?0:h-1);
+</script>
+</body></html>
