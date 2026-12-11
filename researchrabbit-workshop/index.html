@@ -630,6 +630,10 @@ let mt,overBar=false;
 function wake(){document.body.classList.remove('nocursor');bar.classList.add('show');clearTimeout(mt);mt=setTimeout(()=>{if(!overBar){bar.classList.remove('show');document.body.classList.add('nocursor')}},2500)}
 addEventListener('mousemove',e=>{document.body.classList.remove('nocursor');clearTimeout(mt);mt=setTimeout(()=>document.body.classList.add('nocursor'),1500);if(e.clientY>innerHeight-110||overBar)bar.classList.add('show');else bar.classList.remove('show')});
 document.addEventListener('mouseleave',()=>bar.classList.remove('show'));
+let tx=0,ty=0,tt;addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){dx<0?next():prev();return}
+  bar.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>{if(!overBar)bar.classList.remove('show')},3000)},{passive:true});
 bar.addEventListener('mouseenter',()=>{overBar=true;bar.classList.add('show')});bar.addEventListener('mouseleave',()=>{overBar=false});
 const btn=(id,f)=>document.getElementById(id).addEventListener('click',e=>{e.stopPropagation();f();e.currentTarget.blur()});
 btn('bPrev',()=>prev());btn('bNext',()=>next());btn('bPlay',()=>toggle());btn('bNotes',()=>openPresenter());
